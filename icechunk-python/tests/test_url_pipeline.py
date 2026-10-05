@@ -14,6 +14,7 @@ from icechunk.url_pipeline import (
 )
 from zarr.errors import URLPipelineError
 from zarr.registry import get_url_adapter
+from zarr.storage import resolve_pipeline
 
 
 @pytest.mark.parametrize(
@@ -103,9 +104,15 @@ def test_write_modes_rejected(repo_url: tuple[str, str], mode: str) -> None:
         ("memory:|icechunk:", "does not support the 'memory' root"),
         ("file:relative/repo|icechunk:", "absolute local path"),
         ("s3://bucket/repo?region=x|icechunk:", "does not support a query"),
-        ("file:/tmp/x.zip|zip:|icechunk:", "must directly follow the root"),
     ],
 )
 def test_invalid_roots(url: str, match: str) -> None:
     with pytest.raises(URLPipelineError, match=match):
         zarr.open_group(url, mode="r")
+
+
+async def test_must_follow_root() -> None:
+    # zarr.open only routes pipelines whose adapters are all registered, so
+    # resolve directly to reach the adapter with an unregistered zip: segment
+    with pytest.raises(URLPipelineError, match="must directly follow the root"):
+        await resolve_pipeline("file:/tmp/x.zip|zip:|icechunk:", mode="r")
