@@ -200,6 +200,9 @@ ban-relative-imports = "all"
 [project.scripts]
 icechunk = "icechunk._icechunk_python:cli_entrypoint"
 
+[project.entry-points."zarr.url_adapters"]
+icechunk = "icechunk.url_pipeline:IcechunkURLPipelineAdapter"
+
 [tool.pixi.workspace]
 channels = ["conda-forge", "https://prefix.dev/github-releases"]
 requires-pixi = ">=0.72.0"

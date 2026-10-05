@@ -2,6 +2,10 @@
 
 ## Python Icechunk Library [unreleased]
 
+### Features
+
+- Add an `icechunk:` adapter for zarr URL pipelines ([url-pipeline spec](https://github.com/jbms/url-pipeline)), registered under zarr's `zarr.url_adapters` entry point. With a zarr that supports URL pipelines, `zarr.open_group("s3://bucket/repo/|icechunk://tag.v1/path")` opens a read-only session on a branch, tag or snapshot. Roots can be `file:`, `s3:`, `s3+http(s):`, `gs:` or `http(s):`; `storage_options` go to the storage constructor, and `icechunk_config` / `icechunk_authorize_virtual_chunk_access` to `Repository.open`.
+
 ### Fixes
 
 - Update tests to deal with Tigris and other stores listing whole-second timestamps ([#2368](https://github.com/earth-mover/icechunk/pull/2368)).
