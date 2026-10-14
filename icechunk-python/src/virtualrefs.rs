@@ -24,6 +24,7 @@ use crate::errors::PyIcechunkStoreError;
 ///
 /// `etag_checksums`, when given, is parallel to `locations`: a non-empty entry
 /// becomes that chunk's `ETag` checksum and an empty entry falls back to `checksum`.
+#[expect(clippy::too_many_arguments)]
 pub(crate) fn build_vrefs_from_arrays(
     locations: &Bound<'_, PyList>,
     offsets: &[u64],
