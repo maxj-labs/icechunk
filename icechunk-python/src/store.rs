@@ -527,7 +527,7 @@ impl PyStore {
     /// More efficient than `set_virtual_refs` as it avoids creating per-chunk
     /// Python `VirtualChunkSpec` objects.
     #[expect(clippy::too_many_arguments)]
-    #[pyo3(signature = (array_path, chunk_grid_shape, locations, offsets, lengths, *, validate_containers = true, arr_offset = None, checksum = None, etag_checksums = None))]
+    #[pyo3(signature = (array_path, chunk_grid_shape, locations, offsets, lengths, *, validate_containers = true, arr_offset = None, checksum = None, etag_checksums = None, checksums = None, checksum_ids = None))]
     fn set_virtual_refs_arr(
         &self,
         py: Python<'_>,
@@ -540,7 +540,30 @@ impl PyStore {
         arr_offset: Option<Vec<u32>>,
         checksum: Option<ChecksumArgument>,
         etag_checksums: Option<&Bound<'_, PyList>>,
+        checksums: Option<Vec<ChecksumArgument>>,
+        checksum_ids: Option<PyReadonlyArray1<'_, u32>>,
     ) -> PyResult<Option<Vec<Py<PyTuple>>>> {
+        let table: Option<Vec<Checksum>> =
+            checksums.map(|cs| cs.into_iter().map(Checksum::from).collect());
+        let ids = checksum_ids
+            .as_ref()
+            .map(|a| {
+                a.as_slice().map_err(|e| {
+                    PyValueError::new_err(format!(
+                        "checksum_ids array must be contiguous: {e}"
+                    ))
+                })
+            })
+            .transpose()?;
+        let checksum_table = match (table.as_deref(), ids) {
+            (Some(t), Some(i)) => Some((t, i)),
+            (None, None) => None,
+            _ => {
+                return Err(PyValueError::new_err(
+                    "checksums and checksum_ids must be given together",
+                ));
+            }
+        };
         let vrefs = build_vrefs_from_arrays(
             locations,
             offsets.as_slice().map_err(|e| {
@@ -553,6 +576,7 @@ impl PyStore {
             arr_offset.as_deref(),
             checksum.map(|c| c.into()),
             etag_checksums,
+            checksum_table,
         )?;
 
         let store = Arc::clone(&self.0);
@@ -597,6 +621,7 @@ impl PyStore {
             arr_offset.as_deref(),
             checksum.map(|c| c.into()),
             etag_checksums,
+            None,
         )?;
 
         let store = Arc::clone(&self.0);

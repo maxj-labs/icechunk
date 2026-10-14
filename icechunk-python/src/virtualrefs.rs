@@ -32,6 +32,7 @@ pub(crate) fn build_vrefs_from_arrays(
     arr_offset: Option<&[u32]>,
     checksum: Option<Checksum>,
     etag_checksums: Option<&Bound<'_, PyList>>,
+    checksum_table: Option<(&[Checksum], &[u32])>,
 ) -> PyResult<Vec<(ChunkIndices, VirtualChunkRef)>> {
     let n = locations.len();
 
@@ -48,6 +49,23 @@ pub(crate) fn build_vrefs_from_arrays(
             "etag_checksums length ({}) != locations length ({n})",
             etags.len()
         )));
+    }
+
+    if let Some((table, ids)) = checksum_table {
+        if ids.len() != n {
+            return Err(PyValueError::new_err(format!(
+                "checksum_ids length ({}) != locations length ({n})",
+                ids.len()
+            )));
+        }
+        if let Some(&bad) =
+            ids.iter().find(|&&id| id != u32::MAX && id as usize >= table.len())
+        {
+            return Err(PyValueError::new_err(format!(
+                "checksum_ids value {bad} out of range for {} checksums",
+                table.len()
+            )));
+        }
     }
 
     let expected: usize = chunk_grid_shape.iter().map(|&x| x as usize).product();
@@ -92,7 +110,12 @@ pub(crate) fn build_vrefs_from_arrays(
                         Some(Checksum::ETag(ETag(etag.to_string())))
                     }
                 }
-                None => checksum.clone(),
+                None => match checksum_table {
+                    Some((table, ids)) if ids[i] != u32::MAX => {
+                        Some(table[ids[i] as usize].clone())
+                    }
+                    _ => checksum.clone(),
+                },
             };
             let vref = VirtualChunkRef {
                 location,

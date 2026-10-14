@@ -430,6 +430,8 @@ class IcechunkStore(Store, SyncMixin):
         arr_offset: tuple[int, ...] | None = None,
         checksum: datetime | str | None = None,
         etag_checksums: list[str] | None = None,
+        checksums: "list[datetime | str] | None" = None,
+        checksum_ids: "np.ndarray[Any, np.dtype[np.uint32]] | None" = None,
     ) -> list[tuple[int, ...]] | None:
         """Store virtual references for an array from flat arrays of locations, offsets, and lengths.
 
@@ -495,6 +497,8 @@ class IcechunkStore(Store, SyncMixin):
             arr_offset=list(arr_offset) if arr_offset is not None else None,
             checksum=checksum,
             etag_checksums=etag_checksums,
+            checksums=checksums,
+            checksum_ids=checksum_ids,
         )
 
     async def set_virtual_refs_arr_async(
